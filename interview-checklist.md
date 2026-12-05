@@ -35,11 +35,11 @@ Some answers come from what **you** built, and some from the full FinnacleDesk y
 
 For each question, write two or three sentences in your own words, with one real number or file name from your build.
 
-1. 
-2. 
+1. Architecture includes components like the chat agent which interacts with the user, the server which runs our agent, the agent includes the AI model, its knowledge base and the tools it can use.
+2. We can determine whether the AI is correct or not, based on the rules it cites. Our agent is grounded with our provided handbook. Our agent already checks whether the rule it is citing actually belongs to the handbook by referring to the found_rule_ids().
 3.
-4. If the model's API fails, we implement 3 attempt retry mechanism. We also use exponential backoff here
+4. If the model's API fails, we implement 3 attempt retry mechanism. We also use exponential backoff here where waiting time after each attempt is exponentially incremented. Even after 3 attempts if it still throws an error, we display an apology. 
 5.
-6.
-7.
+6. For retries, we use exponential backoff mechanism. The handbook search makes use of vectors for embedding the knowledge base. Rule check is performed based on the set of rule-ids returned.
+7. An answer costs both input and output tokens. An answer/output token's cost is 8 times than that of an input token cost. Number of tokens and latency is returned by Gemini while LangSmith is used to trace and display the cost.
 8.
