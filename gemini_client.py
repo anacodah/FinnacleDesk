@@ -49,4 +49,48 @@ def call_gemini(message_text: str, system_instruction: str) -> dict:
       usage_metadata (prompt_token_count, candidates_token_count, total_token_count);
     - duration: the seconds the call took, including any retries.
     """
-    raise NotImplementedError("Module 1: fill in call_gemini()")
+    # Step 1: Define helper function with retry logic
+    @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=1, max=4))
+    def _make_api_call(client, model, message_text, system_instruction):
+        """Make the actual API call with retry logic handled by tenacity."""
+        return client.models.generate_content(
+            model=model,
+            contents=message_text,
+            config=types.GenerateContentConfig(system_instruction=system_instruction)
+        )
+    
+    # Step 2: Implement main function body
+    start_time = time.time()
+    
+    try:
+        # Create Gemini client
+        client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+        
+        # Call helper with retry logic
+        response = _make_api_call(client, MODEL_NAME, message_text, system_instruction)
+        
+        # Extract reply text (empty string if none)
+        reply = response.text if hasattr(response, 'text') and response.text else ""
+        
+        # Read token counts from response.usage_metadata
+        input_tokens = response.usage_metadata.prompt_token_count
+        output_tokens = response.usage_metadata.candidates_token_count
+        total_tokens = response.usage_metadata.total_token_count
+        
+        # Calculate duration
+        duration = time.time() - start_time
+        
+        # Return the dict with reply, usage_metadata, and duration
+        return {
+            "reply": reply,
+            "usage_metadata": {
+                "input_tokens": input_tokens,
+                "output_tokens": output_tokens,
+                "total_tokens": total_tokens
+            },
+            "duration": duration
+        }
+    
+    # Step 3: Handle retry exhaustion with GeminiAPIError
+    except Exception:
+        raise GeminiAPIError("Failed to reach Gemini after 3 attempts")
