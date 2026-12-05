@@ -118,3 +118,8 @@ continue further"
 **Student said:** "Please make sure guide-docs/guide-state.md and audit.md are up to date. Then run git add -A and check the staged files for keys with this one command, which prints file names only: git grep --cached -lE "AIza[0-9A-Za-z_-]{30}|lsv2_[a-z]{2}_". Never open or search .env. If the command lists no files, show me the staged files, then commit with the message "Module 1: the Gemini call"."
 **Done:** Updating guide-state.md and running key check on staged files before commit.
 **Decision:** Proceeding with Finish stage tasks.
+
+## Finish, 2026-12-05T08:16:09Z
+**Student said:** (continuing from previous request)
+**Done:** Staged all files with git add -A. Ran key check: `git grep --cached -lE "AIza[0-9A-Za-z_-]{30}|lsv2_[a-z]{2}_"` found no files (exit code 1 = no matches, which is correct). Committed with message "Module 1: the Gemini call" (commit 067add4). Working tree is clean.
+**Decision:** Module 1 complete.
