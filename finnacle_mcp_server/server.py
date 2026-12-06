@@ -5,8 +5,10 @@ the tool's name, its description (the docstring) and its inputs (the parameters)
 so write the description for the model: what the tool returns, and in what format.
 """
 
+import csv
 import json
 import logging
+from pathlib import Path
 from typing import Annotated
 
 from dotenv import load_dotenv
@@ -52,3 +54,62 @@ def search_handbook(
 
 
 # Module 3a: add the get_my_expense_claims tool below this line.
+
+
+class GetMyExpenseClaimsInput(BaseModel):
+    """The checked input of get_my_expense_claims. No fields: the tool takes no input."""
+    pass
+
+
+@mcp.tool()
+def get_my_expense_claims(ctx: Context) -> str:
+    """Get the expense claims of the employee who is asking.
+
+    Input: none. This tool takes no input parameters.
+    Returns: a JSON list of the asker's expense claims, newest first (sorted by expense_date).
+    Each claim has these fields:
+    - claim_id (string, e.g. "EXP-0033")
+    - employee_id (string, e.g. "E017")
+    - expense_date (string, YYYY-MM-DD format, e.g. "2026-12-07")
+    - vendor (string, e.g. "The Bay Leaf")
+    - category (string, e.g. "client_entertainment")
+    - amount (number, rupees, e.g. 4200)
+    - status (string, e.g. "pending" or "approved")
+    - decided_by (string, may be empty)
+    - submitted_on (string, YYYY-MM-DD format, e.g. "2026-12-08")
+    """
+    asker_id = asker_id_from(ctx)
+    if asker_id is None:
+        raise ValueError("Cannot retrieve claims: asker not specified")
+    
+    logger.info("get_my_expense_claims called by %s", asker_id)
+    
+    # Read the CSV file
+    csv_path = Path(__file__).parent.parent / "data" / "expense_claims.csv"
+    with open(csv_path, "r", encoding="utf-8") as f:
+        reader = csv.DictReader(f)
+        all_claims = list(reader)
+    
+    # Filter to only the asker's claims
+    my_claims = [claim for claim in all_claims if claim["employee_id"] == asker_id]
+    
+    # Sort by expense_date descending (newest first)
+    my_claims.sort(key=lambda c: c["expense_date"], reverse=True)
+    
+    # Build the response with all fields, converting amount to int
+    claims_list = []
+    for claim in my_claims:
+        claims_list.append({
+            "claim_id": claim["claim_id"],
+            "employee_id": claim["employee_id"],
+            "expense_date": claim["expense_date"],
+            "vendor": claim["vendor"],
+            "category": claim["category"],
+            "amount": int(claim["amount"]),
+            "status": claim["status"],
+            "decided_by": claim["decided_by"],
+            "submitted_on": claim["submitted_on"],
+        })
+    
+    return json.dumps(claims_list, ensure_ascii=False)
+
