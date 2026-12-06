@@ -36,10 +36,13 @@ Some answers come from what **you** built, and some from the full FinnacleDesk y
 For each question, write two or three sentences in your own words, with one real number or file name from your build.
 
 1. Architecture includes components like the chat agent which interacts with the user, the server which runs our agent, the agent includes the AI model, its knowledge base and the tools it can use.
+The user asks a question to the chatbot, the chatbot is connected to its available tools through MCP. The AuthToken is created and attached while the call is made to the MCP server. Then the MCP server calls the required tool and returns its output.
 2. We can determine whether the AI is correct or not, based on the rules it cites. Our agent is grounded with our provided handbook. Our agent already checks whether the rule it is citing actually belongs to the handbook by referring to the found_rule_ids().
-3.
+3. There is no explicit parameter of employee id in the tool's parameters. Its provided through the context given to it and it checks the asker. If an employee asks for claims by providing an employee id, that request is refused.
 4. If the model's API fails, we implement 3 attempt retry mechanism. We also use exponential backoff here where waiting time after each attempt is exponentially incremented. Even after 3 attempts if it still throws an error, we display an apology. 
-5.
+5. The tools return the required data to the model and the asker's id or any other employee id is never sent through the model's message or prompt. This is made sure to avoid prompt injection or any such attacks.
 6. For retries, we use exponential backoff mechanism. The handbook search makes use of vectors for embedding the knowledge base. Rule check is performed based on the set of rule-ids returned.
 7. An answer costs both input and output tokens. An answer/output token's cost is 8 times than that of an input token cost. Number of tokens and latency is returned by Gemini while LangSmith is used to trace and display the cost.
-8.
+8. Module 1 - I built the linear calling of the Gemini model. Prompting it by providing the question asked by the user and it returns an answer.
+Module 2 - I built the RAG component (knowledge base) by chunking the handbook available into chunks, embedded these chunks into a vector database (ChromaDB) and then retrieve these chunks based on the query's embedding value using cosine similarity. We try to find the closest valued chunks as the answer and provide it to Gemini which later converts it into a proper readable reply and provides it to the user.
+Module 3a - I mainly built the claims tool which is responsible for returning a particular user's expense claims. For this, we use a MCP (Model Context Protocol) which is a standard way for the AI model to call the required tools. The tools aren't provided any employee's id through the prompt or message to avoid attacks like prompt injection.
