@@ -1,0 +1,128 @@
+flowchart TB
+    subgraph Client["👤 Client Layer"]
+        Browser[Web Browser]
+        Employee[Employee]
+        Manager[Manager]
+    end
+
+    subgraph Frontend["🎨 Frontend (Static)"]
+        UI[React SPA<br/>ui/index.html]
+    end
+
+    subgraph Backend["⚙️ Backend API Server"]
+        FastAPI[FastAPI Server<br/>main.py]
+        Handler[Message Handler<br/>handler.py]
+        Guard[Privacy Guard<br/>guard.py]
+        
+        subgraph ReceiptFlow["📄 Receipt Processing"]
+            ReceiptReader[Receipt OCR<br/>receipt_reader.py]
+            ReceiptFlow[Receipt Flow Control<br/>receipt_flow.py]
+        end
+        
+        subgraph Agent["🤖 AI Agent (LangGraph)"]
+            AgentCore[Agent Core<br/>agent.py]
+            ModelTools[Model Interface<br/>model_tools.py]
+        end
+        
+        subgraph Decision["⚖️ Decision Engine"]
+            ClaimDecision[Claim Decision<br/>claim_decision.py]
+            ClaimRules[Business Rules<br/>claim_rules.py]
+        end
+        
+        subgraph Approval["✅ Manager Approval"]
+            ApprovalCore[Approval Logic<br/>approvals.py]
+            Links[Signed Links<br/>links.py]
+            ApprovalPages[Approval UI<br/>approval_pages.py]
+        end
+    end
+
+    subgraph MCP["🔧 MCP Server Process"]
+        MCPServer[MCP Server<br/>finnacle_mcp_server/server.py]
+        HandbookSearch[Handbook Search Tool<br/>handbook_search.py]
+        ClaimsQuery[Claims Query Tool]
+    end
+
+    subgraph AI["🧠 External AI Services"]
+        Gemini[Google Gemini API<br/>gemini-2.0-flash]
+        GeminiEmbed[Gemini Embeddings<br/>gemini-embedding-2]
+        ModelMode[Model Mode Switch<br/>live/record/replay]
+    end
+
+    subgraph Storage["💾 Data Layer"]
+        SQLite[(SQLite Database<br/>claims.db)]
+        ChromaDB[(ChromaDB Vector Store<br/>chroma_data/)]
+        CSVData[CSV Data Files<br/>employees.csv<br/>rule_card.csv<br/>expense_claims.csv]
+        Handbook[Finance Policy<br/>handbook/finance-policy.md]
+        Recordings[Eval Recordings<br/>evals/recordings/]
+    end
+
+    subgraph Testing["🧪 Testing & CI/CD"]
+        Evals[Evaluation Suite<br/>evals/test_evals.py]
+        UnitTests[Unit Tests<br/>tests/]
+        GitHubActions[GitHub Actions<br/>.github/workflows/evals.yml]
+    end
+
+    %% Client connections
+    Employee -->|Chat & Upload Receipt| Browser
+    Manager -->|Approve/Reject Links| Browser
+    Browser <-->|HTTP/JSON| UI
+    UI <-->|/api/chat<br/>/api/employees| FastAPI
+
+    %% Backend flow
+    FastAPI --> Handler
+    Handler --> Guard
+    Guard -.->|Block if mentions<br/>other employee ID| Handler
+    Handler --> ReceiptFlow
+    Handler --> Agent
+    
+    ReceiptFlow --> ReceiptReader
+    ReceiptReader -->|Vision API| ModelMode
+    
+    Agent --> ModelTools
+    ModelTools <-->|stdio/MCP protocol| MCPServer
+    ModelTools -->|LLM calls| ModelMode
+    
+    MCPServer --> HandbookSearch
+    MCPServer --> ClaimsQuery
+    HandbookSearch --> ChromaDB
+    ClaimsQuery --> SQLite
+    
+    Handler --> Decision
+    Decision --> ClaimRules
+    Decision --> SQLite
+    
+    FastAPI --> Approval
+    Approval --> Links
+    Approval --> SQLite
+    ApprovalPages --> Approval
+
+    %% AI routing
+    ModelMode -->|live/record| Gemini
+    ModelMode -->|live/record| GeminiEmbed
+    ModelMode -->|replay| Recordings
+    
+    %% Data access
+    HandbookSearch --> ChromaDB
+    Decision --> CSVData
+    SQLite -->|Seed data| CSVData
+    ChromaDB -->|Built from| Handbook
+    
+    %% Testing
+    Evals -->|Run scenarios| Handler
+    Evals -->|Replay mode| Recordings
+    GitHubActions -->|Trigger| Evals
+    GitHubActions -->|Trigger| UnitTests
+
+    classDef client fill:#e3f2fd,stroke:#1976d2,stroke-width:2px
+    classDef frontend fill:#fff3e0,stroke:#f57c00,stroke-width:2px
+    classDef backend fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px
+    classDef external fill:#e8f5e9,stroke:#388e3c,stroke-width:2px
+    classDef storage fill:#fce4ec,stroke:#c2185b,stroke-width:2px
+    classDef testing fill:#fff9c4,stroke:#f9a825,stroke-width:2px
+
+    class Browser,Employee,Manager client
+    class UI frontend
+    class FastAPI,Handler,Guard,Agent,Decision,Approval,MCPServer backend
+    class Gemini,GeminiEmbed,ModelMode external
+    class SQLite,ChromaDB,CSVData,Handbook,Recordings storage
+    class Evals,UnitTests,GitHubActions testing

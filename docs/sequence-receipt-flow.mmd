@@ -1,0 +1,53 @@
+sequenceDiagram
+    participant E as Employee
+    participant UI as Web UI
+    participant H as Handler
+    participant R as Receipt Reader<br/>(Gemini Vision)
+    participant D as Decision Engine
+    participant DB as SQLite Database
+    participant M as Manager
+
+    E->>UI: Upload receipt photo
+    UI->>H: POST /api/chat<br/>(image, employee_id)
+    
+    H->>H: Check image type<br/>(PNG/JPEG/WebP)
+    
+    H->>R: Extract receipt data
+    R->>R: Gemini Vision OCR
+    R-->>H: {vendor, date, amount, category,<br/>printed_text, instructions_found}
+    
+    H->>DB: Save waiting claim
+    H-->>UI: "I read this receipt:<br/>Vendor: X, Date: Y, Total: Z<br/>Confirm or correct?"
+    
+    E->>UI: "Yes, file it"
+    UI->>H: POST /api/chat<br/>("yes, file it")
+    
+    H->>D: Decide claim
+    
+    D->>D: Check FIN-001 (meal limit)
+    D->>D: Check FIN-003 (deadline)
+    D->>DB: Get earlier claims
+    D->>D: Check FIN-008 (duplicate)
+    D->>D: Check AUTO-001 guardrails:<br/>- Category = meal?<br/>- Amount ≤ ₹2000?<br/>- No prompt injection?
+    
+    alt Auto-approved
+        D-->>H: decision: approved,<br/>decided_by: AUTO-001
+        H->>DB: Save claim & checks
+        H-->>UI: "Approved automatically (AUTO-001).<br/>Claim EXP-0042 is filed."
+    else Manager review required
+        D-->>H: decision: manager_review
+        H->>DB: Save claim & checks
+        H->>DB: Create approval request
+        H-->>UI: "Marked for manager review.<br/>Waiting for your manager."
+        
+        Note over M: Manager receives email<br/>with Approve/Reject links
+        
+        M->>H: Click Approve link
+        H->>H: Verify signature & expiry
+        H->>DB: UPDATE claim<br/>WHERE status='manager_review'<br/>AND claim_id=X<br/>(first click wins)
+        H-->>M: "Decision recorded: approved"
+    else Refused
+        D-->>H: decision: refused,<br/>decided_by: FIN-003
+        H->>DB: Save claim & checks
+        H-->>UI: "Refused (FIN-003).<br/>Claim submitted past deadline."
+    end

@@ -1,0 +1,45 @@
+erDiagram
+    claims ||--o{ claim_checks : "has checks"
+    claims ||--o| approval_requests : "may have request"
+    
+    claims {
+        TEXT claim_id PK "EXP-0001, EXP-0002, ..."
+        TEXT employee_id "E012, E014, E017, ..."
+        TEXT expense_date "YYYY-MM-DD"
+        TEXT vendor "Vendor name"
+        TEXT category "meal, other"
+        REAL amount "Rupees"
+        TEXT status "approved, refused, manager_review"
+        TEXT decided_by "AUTO-001, FIN-003, FIN-008, manager"
+        TEXT submitted_on "YYYY-MM-DD"
+        INTEGER flagged "0 or 1"
+        TEXT flag_reason "Why flagged"
+    }
+    
+    claim_checks {
+        INTEGER id PK "Auto-increment"
+        TEXT claim_id FK "References claims"
+        INTEGER position "Check sequence"
+        TEXT rule_id "FIN-001, FIN-003, FIN-008, AUTO-001"
+        TEXT name "Check description"
+        TEXT checked "What was compared"
+        INTEGER passed "0 or 1"
+    }
+    
+    approval_requests {
+        TEXT claim_id PK_FK "References claims"
+        TEXT issued_at "ISO timestamp"
+        INTEGER expires_at "Unix timestamp"
+        TEXT decision "approve, reject, or empty"
+        TEXT decided_at "ISO timestamp or empty"
+    }
+    
+    waiting_claims {
+        TEXT employee_id PK "One per employee"
+        TEXT vendor "From receipt OCR"
+        TEXT expense_date "YYYY-MM-DD from receipt"
+        REAL amount "From receipt"
+        TEXT category "meal, other"
+        TEXT printed_text "Full OCR text"
+        TEXT instructions_found "Suspicious text"
+    }
