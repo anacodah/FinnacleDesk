@@ -64,7 +64,9 @@ def _add_citations(response: dict, tool_results: list) -> None:
     invented = sorted(set(RULE_ID.findall(response["reply"])) - known)
     if invented:  # the evals (Module 6) count these as hallucinations
         logger.warning("Rule IDs not in the passages: %s", ", ".join(invented))
-    cited_ids = dict.fromkeys(i for i in RULE_ID.findall(response["reply"]) if i in found)
+    # BROKEN: commented out the filter that removes invented rules from citations
+    # cited_ids = dict.fromkeys(i for i in RULE_ID.findall(response["reply"]) if i in found)
+    cited_ids = dict.fromkeys(i for i in RULE_ID.findall(response["reply"]))
     cited = sorted((found[i] for i in cited_ids), key=lambda p: p["score"], reverse=True)
     if not cited:
         best = max(p["score"] for p in found.values())
